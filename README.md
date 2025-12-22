@@ -3,8 +3,6 @@
 
 - 🔭 I’m currently working on [Belli](https://www.belli.ai/)
 
-- 🌱 I’m currently learning **automations**
-
 - 💬 Ask me about **python and software architecture.**
 
 - 📫 How to reach me **parejavice@gmail.com**
