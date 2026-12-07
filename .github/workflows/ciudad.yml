@@ -1,7 +1,7 @@
-# La ciudad del perfil: regenera ciudad-claro.svg y ciudad-oscuro.svg (los últimos 100 días como edificios en 3D)
-# todos los días a las 06:00 de Santiago (09:00 UTC; en invierno, a las 05:00). El programa es .github/ciudad.py.
-# El token es clásico y SIN NINGÚN permiso (secreto METRICS_TOKEN, que conserva el nombre de la primera versión;
-# vence el 2027-12-07). Lo mantiene TI (VicentePareja/infraestructura).
+# La ciudad del perfil, con VicentePareja/contribution-city (fijado por commit a la v1.0.0): regenera city-light.svg y
+# city-dark.svg todos los días a las 09:00 UTC (06:00 de Santiago en verano). El token es clásico y SIN NINGÚN permiso
+# (secreto METRICS_TOKEN, que conserva el nombre de la primera versión; vence el 2027-12-07).
+# Lo mantiene TI (VicentePareja/infraestructura).
 name: Ciudad del perfil
 on:
   schedule: [{cron: "0 9 * * *"}]
@@ -17,13 +17,13 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-      - name: Dibujar la ciudad
-        run: python3 .github/ciudad.py .
-        env:
-          GH_TOKEN: ${{ secrets.METRICS_TOKEN }}
+      - uses: VicentePareja/contribution-city@826af31c1a4e44b2b8c099e074a38114c3fc318e  # v1.0.0
+        with:
+          token: ${{ secrets.METRICS_TOKEN }}
+          timezone: America/Santiago
       - name: Subir si cambió
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add ciudad-claro.svg ciudad-oscuro.svg
+          git add city-light.svg city-dark.svg
           git diff --cached --quiet || { git commit -q -m "Ciudad del perfil al día"; git push -q; }
