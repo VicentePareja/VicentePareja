@@ -1,9 +1,5 @@
-<h1 align="center">Hi 👋, I'm Vicente Pareja</h1>
-<h3 align="center">A passionate full stack engineer from Chile</h3>
+<h1 align="center">Vicente Pareja</h1>
 
-- 🔭 I’m currently working on Buisness transformation.
+<p align="center">Ingeniero y líder · <a href="https://vicente-pareja.cl">vicente-pareja.cl</a> · <a href="https://www.linkedin.com/in/vicentepareja/">LinkedIn</a></p>
 
-- 💬 Ask me about **math and philosophy.**
-
-- 📫 How to reach me **parejavice@gmail.com**
-- 📄 Know about my experiences [Linkedin](https://www.linkedin.com/in/vicentepareja/)
+<p align="center"><img src="metrics.svg" alt="Estadísticas de GitHub de Vicente Pareja: contribuciones del último año, rachas y actividad"></p>
