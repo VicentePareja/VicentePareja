@@ -1,0 +1,29 @@
+# La ciudad del perfil: regenera ciudad-claro.svg y ciudad-oscuro.svg (los últimos 100 días como edificios en 3D)
+# todos los días a las 06:00 de Santiago (09:00 UTC; en invierno, a las 05:00). El programa es .github/ciudad.py.
+# El token es clásico y SIN NINGÚN permiso (secreto METRICS_TOKEN, que conserva el nombre de la primera versión;
+# vence el 2027-12-07). Lo mantiene TI (VicentePareja/infraestructura).
+name: Ciudad del perfil
+on:
+  schedule: [{cron: "0 9 * * *"}]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: ciudad
+  cancel-in-progress: false
+jobs:
+  ciudad:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: Dibujar la ciudad
+        run: python3 .github/ciudad.py .
+        env:
+          GH_TOKEN: ${{ secrets.METRICS_TOKEN }}
+      - name: Subir si cambió
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ciudad-claro.svg ciudad-oscuro.svg
+          git diff --cached --quiet || { git commit -q -m "Ciudad del perfil al día"; git push -q; }
