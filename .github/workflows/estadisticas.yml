@@ -1,8 +1,9 @@
-# Las estadísticas del perfil: una imagen (metrics.svg) con el calendario de contribuciones, los totales y los logros,
+# Las estadísticas del perfil: una imagen (metrics.svg) con el calendario de contribuciones y los totales,
 # que se regenera una vez al día. Incluye lo privado como números, gracias a "Include private contributions" del perfil.
 # El token (secreto METRICS_TOKEN) es clásico y SIN NINGÚN permiso: metrics no acepta los fine-grained, y uno con `repo`
 # le daría a código de terceros lectura y escritura de todos los repos privados. Por eso no hay lenguajes: con solo lo
-# público saldrían mal. Ningún nombre de repo privado aparece. Lo mantiene TI (VicentePareja/infraestructura).
+# público saldrían mal. Tampoco logros: el plugin consulta Projects (classic), que GitHub dio de baja, y falla.
+# Ningún nombre de repo privado aparece. Lo mantiene TI (VicentePareja/infraestructura).
 name: Estadísticas del perfil
 on:
   schedule: [{cron: "0 9 * * *"}]   # 06:00 en Santiago (verano)
@@ -31,13 +32,9 @@ jobs:
           filename: metrics.svg
           output_action: ${{ inputs.revisar && 'none' || 'commit' }}
           config_timezone: America/Santiago
-          base: header, activity, community
+          base: header, activity
           plugin_isocalendar: yes
           plugin_isocalendar_duration: full-year
-          plugin_achievements: yes
-          plugin_achievements_display: compact
-          plugin_achievements_threshold: B
-          plugin_achievements_secrets: no
       # Modo revisar: la imagen queda como artefacto por un día, para mirarla antes de publicarla.
       - if: ${{ inputs.revisar }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
