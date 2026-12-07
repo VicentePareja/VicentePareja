@@ -20,7 +20,7 @@ import urllib.request
 
 USUARIO = "VicentePareja"
 DIAS = 100
-MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
+MESES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]  # la imagen va en inglés
 AQUI = os.path.dirname(os.path.abspath(__file__))
 
 TEMAS = {
@@ -72,11 +72,11 @@ def resumen(dias):
 
 
 def miles(n):
-    return f"{n:,}".replace(",", ".")
+    return f"{n:,}"  # en inglés: 2,352
 
 
 def fecha_corta(f):
-    return f"{f.day} {MESES[f.month - 1]}"
+    return f"{MESES[f.month - 1]} {f.day}"
 
 
 # --- Dibujo ------------------------------------------------------------------------------------------------------
@@ -248,7 +248,7 @@ def ciudad(dias, e, hoy, t, css):
     dy = zona_y0 + (zona_y1 - zona_y0 - (max(ys) - min(ys))) / 2 - min(ys)
 
     s = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{ancho}" height="{alto}" viewBox="0 0 {ancho} {alto}" role="img" '
-         f'aria-label="Últimos {DIAS} días en GitHub: {miles(e["total"])} contribuciones, como una ciudad">',
+         f'aria-label="My last {DIAS} days on GitHub: {miles(e["total"])} contributions, as a city">',
          f"<defs><style>{css}</style></defs>",
          f'<rect x="0.5" y="0.5" width="{ancho - 1}" height="{alto - 1}" rx="14" fill="{t["fondo"]}" stroke="{t["borde"]}"/>',
          f'<g transform="translate({dx:.1f},{dy:.1f})">', *dibujo]
@@ -256,20 +256,20 @@ def ciudad(dias, e, hoy, t, css):
         ex, ey = etiqueta
         s.append(linea((ex, ey - 4), (ex - 26, ey - 26), t["suave"], 0.8))
         s.append(f'<text x="{ex - 30:.1f}" y="{ey - 30:.1f}" text-anchor="end" font-family="Int" font-weight="600" '
-                 f'font-size="12" fill="{t["texto"]}">{miles(e["mejor"])} en un día · {fecha_corta(e["fecha_mejor"])}</text>')
+                 f'font-size="12" fill="{t["texto"]}">{miles(e["mejor"])} in a day · {fecha_corta(e["fecha_mejor"])}</text>')
     s.append("</g>")
 
     x = 40
     s.append(f'<text x="{x}" y="62" font-family="Int" font-weight="600" font-size="14" fill="{t["suave"]}">'
-             f'Mis últimos {DIAS} días en GitHub</text>')
-    cifras = [(miles(e["total"]), "contribuciones"), (f'{e["mejor_racha"]} días', "mejor racha"),
-              (miles(e["mejor"]), "récord en un día"), (f'{e["promedio"]:.1f}'.replace(".", ","), "promedio diario")]
+             f'My last {DIAS} days on GitHub</text>')
+    cifras = [(miles(e["total"]), "contributions"), (f'{e["mejor_racha"]} days', "best streak"),
+              (miles(e["mejor"]), "most in a day"), (f'{e["promedio"]:.1f}', "daily average")]
     for i, (num, rot) in enumerate(cifras):
         y = 128 + i * 76
         s.append(f'<text x="{x}" y="{y}" font-family="Bric" font-weight="800" font-size="46" fill="{t["texto"]}">{num}</text>')
         s.append(f'<text x="{x + 2}" y="{y + 26}" font-family="Int" font-weight="400" font-size="13" fill="{t["suave"]}">{rot}</text>')
     s.append(f'<text x="{x}" y="{alto - 26}" font-family="Int" font-weight="400" font-size="11" fill="{t["suave"]}">'
-             f'Incluye repos privados · {fecha_corta(hoy)} {hoy.year}</text>')
+             f'Includes private repos · {fecha_corta(hoy)}, {hoy.year}</text>')
     s.append("</svg>")
     return "\n".join(s) + "\n"
 
