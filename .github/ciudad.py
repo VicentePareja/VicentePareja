@@ -62,8 +62,12 @@ def resumen(dias):
             continue
         else:
             break
+    mejor_racha = actual = 0
+    for n in serie:
+        actual = actual + 1 if n else 0
+        mejor_racha = max(mejor_racha, actual)
     fecha_mejor, mejor = max(dias, key=lambda x: x[1])
-    return {"total": sum(serie), "racha": racha, "mejor": mejor, "fecha_mejor": fecha_mejor,
+    return {"total": sum(serie), "racha": racha, "mejor_racha": mejor_racha, "mejor": mejor, "fecha_mejor": fecha_mejor,
             "promedio": sum(serie) / len(serie)}
 
 
@@ -258,14 +262,12 @@ def ciudad(dias, e, hoy, t, css):
     x = 40
     s.append(f'<text x="{x}" y="62" font-family="Int" font-weight="600" font-size="14" fill="{t["suave"]}">'
              f'Mis últimos {DIAS} días en GitHub</text>')
-    cifras = [(miles(e["total"]), "contribuciones"), (str(e["racha"]), "días seguidos"),
+    cifras = [(miles(e["total"]), "contribuciones"), (f'{e["mejor_racha"]} días', "mejor racha"),
               (miles(e["mejor"]), "récord en un día"), (f'{e["promedio"]:.1f}'.replace(".", ","), "promedio diario")]
     for i, (num, rot) in enumerate(cifras):
         y = 128 + i * 76
         s.append(f'<text x="{x}" y="{y}" font-family="Bric" font-weight="800" font-size="46" fill="{t["texto"]}">{num}</text>')
         s.append(f'<text x="{x + 2}" y="{y + 26}" font-family="Int" font-weight="400" font-size="13" fill="{t["suave"]}">{rot}</text>')
-    s.append(f'<text x="{x}" y="{alto - 42}" font-family="Int" font-weight="400" font-size="11" fill="{t["suave"]}">'
-             f'Cada día es un edificio; los de descanso, plazas y lagunas.</text>')
     s.append(f'<text x="{x}" y="{alto - 26}" font-family="Int" font-weight="400" font-size="11" fill="{t["suave"]}">'
              f'Incluye repos privados · {fecha_corta(hoy)} {hoy.year}</text>')
     s.append("</svg>")
@@ -290,7 +292,7 @@ def main():
         with open(ruta, "w", encoding="utf-8", newline="\n") as f:
             f.write(ciudad(dias, e, hoy, t, css))
         print(f"{ruta}: {os.path.getsize(ruta) // 1024} KB")
-    print(f"{len(dias)} días, {e['total']} contribuciones, racha {e['racha']}, récord {e['mejor']} el {e['fecha_mejor']}")
+    print(f"{len(dias)} días, {e['total']} contribuciones, mejor racha {e['mejor_racha']}, récord {e['mejor']} el {e['fecha_mejor']}")
 
 
 if __name__ == "__main__":

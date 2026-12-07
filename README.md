@@ -1,7 +1,5 @@
 <h1 align="center">Vicente Pareja</h1>
 
-<p align="center">Ingeniero y líder · <a href="https://vicente-pareja.cl">vicente-pareja.cl</a> · <a href="https://www.linkedin.com/in/vicentepareja/">LinkedIn</a></p>
-
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="ciudad-oscuro.svg">
