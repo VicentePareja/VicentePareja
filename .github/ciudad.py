@@ -12,6 +12,7 @@ fuentes (Bricolage Grotesque e Inter, licencia OFL, en .github/fuentes/) van inc
 Lo mantiene TI (VicentePareja/infraestructura).
 """
 import base64
+import hashlib
 import datetime as dt
 import json
 import os
@@ -27,11 +28,13 @@ TEMAS = {
     "oscuro": {"fondo": "#0d1117", "borde": "#30363d", "texto": "#e6edf3", "suave": "#8b949e",
                "suelo": ("#161b22", "#0b0f14", "#10151c"), "verdes": ["#0e4429", "#006d32", "#26a641", "#39d353"],
                "torre": "#56d364", "lineas": "rgba(255,255,255,.09)", "corona": "#aff5b4",
-               "agua": "#123a63", "ola": "rgba(165,214,255,.45)", "pasto": "#1d3324", "arbol": "#2f7a43", "tronco": "#4d3b2a"},
+               "agua": "#123a63", "ola": "rgba(165,214,255,.45)",
+               "ventana": "#e6ffd9", "apagada": "#0a2e1a", "encendidas": 0.62, "pasto": "#1d3324", "arbol": "#2f7a43", "tronco": "#4d3b2a"},
     "claro": {"fondo": "#ffffff", "borde": "#d0d7de", "texto": "#1f2328", "suave": "#59636e",
               "suelo": ("#ebedf0", "#c9d1d9", "#d8dee4"), "verdes": ["#9be9a8", "#40c463", "#30a14e", "#216e39"],
               "torre": "#2ea043", "lineas": "rgba(0,0,0,.08)", "corona": "#1a7f37",
-              "agua": "#a5d6ff", "ola": "rgba(255,255,255,.85)", "pasto": "#d3ecc9", "arbol": "#4fa35f", "tronco": "#8a6a4a"},
+              "agua": "#a5d6ff", "ola": "rgba(255,255,255,.85)",
+              "ventana": "#ffffff", "apagada": None, "encendidas": 1.0, "pasto": "#d3ecc9", "arbol": "#4fa35f", "tronco": "#8a6a4a"},
 }
 
 
@@ -103,36 +106,6 @@ def linea(a, b, color, ancho=0.8):
     return f'<line x1="{a[0]:.1f}" y1="{a[1]:.1f}" x2="{b[0]:.1f}" y2="{b[1]:.1f}" stroke="{color}" stroke-width="{ancho}"/>'
 
 
-def caja(iso, gx, gy, h, base, t, angosta=0.0, piso=10.0, vertical=0):
-    """Un edificio en la celda (gx, gy): caras izquierda y derecha, techo y líneas de pisos (o montantes)."""
-    m = 0.15
-    abajo = (gx + m, gy + m, gx + 1 - m, gy + 1 - m)
-    arriba = (gx + m + angosta, gy + m + angosta, gx + 1 - m - angosta, gy + 1 - m - angosta)
-    x0, y0, x1, y1 = abajo
-    a0, b0, a1, b1 = arriba
-    P = iso.p
-    derecha = [P(x1, y0), P(x1, y1), P(a1, b1, h), P(a1, b0, h)]
-    izquierda = [P(x0, y1), P(x1, y1), P(a1, b1, h), P(a0, b1, h)]
-    techo = [P(a0, b0, h), P(a1, b0, h), P(a1, b1, h), P(a0, b1, h)]
-    s = [poligono(derecha, base), poligono(izquierda, mezclar(base, "#000000", 0.25)),
-         poligono(techo, mezclar(base, "#ffffff", 0.22))]
-    if vertical:  # montantes de vidrio, como el Costanera
-        for k in range(1, vertical):
-            f = k / vertical
-            s.append(linea(P(x1, y0 + (y1 - y0) * f), P(a1, b0 + (b1 - b0) * f, h), t["lineas"]))
-            s.append(linea(P(x0 + (x1 - x0) * f, y1), P(a0 + (a1 - a0) * f, b1, h), t["lineas"]))
-    else:
-        z = piso
-        while z < h - 3:
-            f = z / h
-            ex1, ey0, ey1 = x1 + (a1 - x1) * f, y0 + (b0 - y0) * f, y1 + (b1 - y1) * f
-            ex0 = x0 + (a0 - x0) * f
-            s.append(linea(P(ex1, ey0, z), P(ex1, ey1, z), t["lineas"]))
-            s.append(linea(P(ex0, ey1, z), P(ex1, ey1, z), t["lineas"]))
-            z += piso
-    return s, arriba
-
-
 def torre(iso, gx, gy, h, t):
     """La Gran Torre Santiago (Costanera Center), según sus fotos: planta cuadrada y esbelta, recta hasta un poco más
     de la mitad y después se angosta en curva hacia la cima; una franja clara vertical en el centro de cada fachada;
@@ -172,6 +145,111 @@ def torre(iso, gx, gy, h, t):
     for ex, ey in ((cx - r, cy - r), (cx + r, cy - r), (cx + r, cy + r), (cx - r, cy + r)):
         s.append(linea(P(ex, ey, h), P(ex, ey, h + alto_mastil), t["corona"], 1.0))
     return s, P(cx - r, cy - r, h + alto_mastil)
+
+
+def ventanas(P, cara, x0, y0, x1, y1, z0, z1, base, t, semilla):
+    """Ventanas en una fachada, solo en modo oscuro (la ciudad de noche): filas cada 7 px, algunas encendidas.
+    De día (modo claro) las fachadas van lisas: Vicente las prefirió así."""
+    s = []
+    if not t["apagada"]:
+        return s
+    filas = int((z1 - z0 - 5) // 7)
+    if filas < 1:
+        return s
+    columnas = 3
+    for f in range(filas):
+        za, zb = z0 + 4 + f * 7, z0 + 4 + f * 7 + 3.6
+        for k in range(columnas):
+            u0, u1 = (k + 0.22) / columnas, (k + 0.78) / columnas
+            if cara == "derecha":  # x = x1, a lo largo de y
+                pts = [P(x1, y0 + (y1 - y0) * u0, za), P(x1, y0 + (y1 - y0) * u1, za), P(x1, y0 + (y1 - y0) * u1, zb), P(x1, y0 + (y1 - y0) * u0, zb)]
+            else:  # y = y1, a lo largo de x
+                pts = [P(x0 + (x1 - x0) * u0, y1, za), P(x0 + (x1 - x0) * u1, y1, za), P(x0 + (x1 - x0) * u1, y1, zb), P(x0 + (x1 - x0) * u0, y1, zb)]
+            azar = (semilla >> ((f * columnas + k) % 120)) & 0xFF
+            if t["apagada"] and azar / 255 > t["encendidas"]:
+                color, op = t["apagada"], 0.55
+            else:
+                color = t["ventana"]
+                op = (0.55 + 0.4 * (azar / 255)) if t["apagada"] else (0.38 if cara == "derecha" else 0.22)
+            s.append(poligono(pts, color, f' fill-opacity="{op:.2f}"'))
+    return s
+
+
+def prisma(P, x0, y0, x1, y1, z0, z1, base, t, semilla=0):
+    """Una caja entre z0 y z1: caras derecha e izquierda con ventanas, y un techo plano con borde fino."""
+    izq, techo = mezclar(base, "#000000", 0.25), mezclar(base, "#ffffff", 0.22)
+    s = [poligono([P(x1, y0, z0), P(x1, y1, z0), P(x1, y1, z1), P(x1, y0, z1)], base),
+         poligono([P(x0, y1, z0), P(x1, y1, z0), P(x1, y1, z1), P(x0, y1, z1)], izq)]
+    s += ventanas(P, "derecha", x0, y0, x1, y1, z0, z1, base, t, semilla)
+    s += ventanas(P, "izquierda", x0, y0, x1, y1, z0, z1, base, t, semilla >> 7)
+    s.append(poligono([P(x0, y0, z1), P(x1, y0, z1), P(x1, y1, z1), P(x0, y1, z1)], techo,
+                      f' stroke="{mezclar(base, "#000000", 0.12)}" stroke-width=".7"'))
+    return s
+
+
+def variante(fecha):
+    """Un número fijo por fecha: la forma de cada edificio no cambia de un día para otro."""
+    return int(hashlib.md5(fecha.isoformat().encode()).hexdigest(), 16)
+
+
+def casa(iso, gx, gy, h, base, t, v):
+    """Una casa con techo a dos aguas, puerta y ventana. La cumbrera va a lo largo o a lo ancho según la fecha."""
+    P = iso.p
+    m = 0.2
+    x0, y0, x1, y1 = gx + m, gy + m, gx + 1 - m, gy + 1 - m
+    muro, alza = max(6.0, h * 0.55), max(6.0, h * 0.5)
+    der, izq = base, mezclar(base, "#000000", 0.25)
+    sol, sombra = mezclar(base, "#000000", 0.22), mezclar(base, "#000000", 0.42)
+    s = []
+    if v % 2 == 0:  # cumbrera a lo largo de las semanas
+        ym, cima = (y0 + y1) / 2, muro + alza
+        s.append(poligono([P(x0, y0, muro), P(x1, y0, muro), P(x1, ym, cima), P(x0, ym, cima)], sombra))
+        s.append(poligono([P(x1, y0, 0), P(x1, y1, 0), P(x1, y1, muro), P(x1, ym, cima), P(x1, y0, muro)], der))
+        s.append(poligono([P(x0, y1, 0), P(x1, y1, 0), P(x1, y1, muro), P(x0, y1, muro)], izq))
+        s.append(poligono([P(x0, y1, muro), P(x1, y1, muro), P(x1, ym, cima), P(x0, ym, cima)], sol))
+    else:  # cumbrera a lo largo de los días
+        xm, cima = (x0 + x1) / 2, muro + alza
+        s.append(poligono([P(x0, y0, muro), P(x0, y1, muro), P(xm, y1, cima), P(xm, y0, cima)], sombra))
+        s.append(poligono([P(x1, y0, 0), P(x1, y1, 0), P(x1, y1, muro), P(x1, y0, muro)], der))
+        s.append(poligono([P(x0, y1, 0), P(x1, y1, 0), P(x1, y1, muro), P(xm, y1, cima), P(x0, y1, muro)], izq))
+        s.append(poligono([P(x1, y0, muro), P(x1, y1, muro), P(xm, y1, cima), P(xm, y0, cima)], sol))
+    if not t["apagada"]:  # de día, sin ventanas
+        return s
+    vy = y0 + (y1 - y0) * 0.38
+    ventana = t["ventana"]
+    s.append(poligono([P(x1, vy, muro * 0.3), P(x1, vy + 0.18, muro * 0.3), P(x1, vy + 0.18, muro * 0.72), P(x1, vy, muro * 0.72)], ventana, ' fill-opacity=".8"'))
+    return s
+
+
+def edificio(iso, gx, gy, h, base, t, v):
+    """Un edificio: la variedad está en la planta (ancha, normal o esbelta) y, en los altos, un retranqueo limpio arriba."""
+    P = iso.p
+    m = (0.1, 0.15, 0.21)[v % 3]
+    x0, y0, x1, y1 = gx + m, gy + m, gx + 1 - m, gy + 1 - m
+    semilla = v >> 8
+    if h > 75 and (v >> 4) % 3 == 0 and m < 0.2:
+        corte, r = round(h * 0.72 / 7) * 7, 0.1
+        return (prisma(P, x0, y0, x1, y1, 0, corte, base, t, semilla)
+                + prisma(P, x0 + r, y0 + r, x1 - r, y1 - r, corte, h, base, t, semilla >> 40))
+    return prisma(P, x0, y0, x1, y1, 0, h, base, t, semilla)
+
+
+def plaza(iso, gx, gy, t, v):
+    """Árboles o, de vez en cuando, una pileta."""
+    P = iso.p
+    s = []
+    if v % 3 == 0:
+        X, Y = P(gx + 0.5, gy + 0.5)
+        rx = iso.w * 0.24
+        s.append(f'<ellipse cx="{X:.1f}" cy="{Y:.1f}" rx="{rx:.1f}" ry="{rx / 2:.1f}" fill="{t["agua"]}" stroke="{mezclar(t["pasto"], "#000000", 0.25)}" stroke-width="2"/>')
+        s.append(linea((X, Y), (X, Y - 9), t["ola"], 1.4))
+        s.append(f'<circle cx="{X:.1f}" cy="{Y - 10:.1f}" r="2.2" fill="{t["ola"]}"/>')
+        return s
+    for ox, oy, alto_arbol in ((0.32, 0.36, 9), (0.66, 0.62, 12), (0.3, 0.7, 7)):
+        pie, copa = P(gx + ox, gy + oy), P(gx + ox, gy + oy, alto_arbol)
+        s.append(linea(pie, copa, t["tronco"], 1.4))
+        s.append(f'<circle cx="{copa[0]:.1f}" cy="{copa[1]:.1f}" r="{3.2 + alto_arbol / 6:.1f}" fill="{t["arbol"]}"/>')
+    return s
 
 
 def fuentes():
@@ -220,12 +298,8 @@ def ciudad(dias, e, hoy, t, css):
     etiqueta = None
     for gx, gy, fecha, c in sorted(celdas, key=lambda k: (k[0] + k[1], k[0])):
         if not c:
-            if not agua(gx, gy):  # los árboles de la plaza
-                for ox, oy, alto_arbol in ((0.32, 0.36, 9), (0.66, 0.62, 12), (0.3, 0.7, 7)):
-                    pie = P(gx + ox, gy + oy)
-                    copa = P(gx + ox, gy + oy, alto_arbol)
-                    dibujo.append(linea(pie, copa, t["tronco"], 1.4))
-                    dibujo.append(f'<circle cx="{copa[0]:.1f}" cy="{copa[1]:.1f}" r="{3.2 + alto_arbol / 6:.1f}" fill="{t["arbol"]}"/>')
+            if not agua(gx, gy):
+                dibujo += plaza(iso, gx, gy, t, variante(fecha))
             continue
         nivel = min(3, int(4 * c / tope - 1e-9))
         if fecha == e["fecha_mejor"]:
@@ -233,8 +307,10 @@ def ciudad(dias, e, hoy, t, css):
             dibujo += partes
         else:
             h = 6 + (alto_max * 0.82 - 6) * (c / tope) ** 0.8
-            partes, _ = caja(iso, gx, gy, h, t["verdes"][nivel], t)
-            dibujo += partes
+            if h < 22:  # los días chicos son casas
+                dibujo += casa(iso, gx, gy, h, t["verdes"][nivel], t, variante(fecha))
+            else:
+                dibujo += edificio(iso, gx, gy, h, t["verdes"][nivel], t, variante(fecha))
 
     # Encuadre: la ciudad a la derecha, centrada en su espacio.
     xs, ys = [], []
