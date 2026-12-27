@@ -26,4 +26,4 @@ Building [**Tu Parrilla**](https://tu-parrilla.cl): plan your week on social med
 
 ### 📫 Find me
 
-[vicente-pareja.cl](https://www.vicente-pareja.cl) · [X @VicenteParejaJ](https://x.com/VicenteParejaJ) · CV: [English](CVenglish/CVenglish.pdf) · [Español](CVespañol/CVespañol.pdf)
+[vicente-pareja.cl](https://www.vicente-pareja.cl) · [X @VicenteParejaJ](https://x.com/VicenteParejaJ)
