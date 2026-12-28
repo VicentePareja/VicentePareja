@@ -6,7 +6,7 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="city-dark.svg">
     <source media="(prefers-color-scheme: light)" srcset="city-light.svg">
-    <img src="city-light.svg" alt="My last 120 days on GitHub as a 3D city: each day is a real landmark as tall as that day's work">
+    <img src="city-light.svg" alt="My last 6 months on GitHub as a 3D town: a neighbourhood for each month, and each day a real landmark as tall as that day's work">
   </picture>
 </p>
 
