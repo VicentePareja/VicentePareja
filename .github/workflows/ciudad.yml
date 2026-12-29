@@ -1,4 +1,4 @@
-# La ciudad del perfil, con VicentePareja/contribution-city (fijado por commit a la v1.12.0: en metros, 6 meses, un barrio por mes, como una maqueta, todo verde): regenera city-light.svg y
+# La ciudad del perfil, con VicentePareja/contribution-city (fijado por commit a la v1.13.0: en metros, 6 meses, un barrio por mes, como una maqueta, todo verde): regenera city-light.svg y
 # city-dark.svg todos los días. Se pide a las 09:00 UTC (06:00 de Santiago en verano), pero GitHub la corre con horas de atraso. El token es clásico y SIN NINGÚN permiso
 # (secreto METRICS_TOKEN, que conserva el nombre de la primera versión; vence el 2027-12-07).
 # Lo mantiene Tomás (VicentePareja/desarrollo).
@@ -17,7 +17,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-      - uses: VicentePareja/contribution-city@9959a6a6a40427452b95f9bcd7698ba7c683cf6c  # v1.12.0
+      - uses: VicentePareja/contribution-city@2f021a431087c68603e5e2574ad8876a14ba513a  # v1.13.0
         with:
           token: ${{ secrets.METRICS_TOKEN }}
           timezone: America/Santiago
